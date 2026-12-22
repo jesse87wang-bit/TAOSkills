@@ -290,6 +290,42 @@ const KIT = {
       rotor.userData.rotor = true; g.add(rotor);
     }
   },
+  // 摄影棚/片场：弧顶大棚 + 正面大屏（画面分格）+ 灯架（影视、短视频、直播行业）
+  studio(g, o) {
+    const w = o.w ?? 18, h = o.h ?? 6, d = o.d ?? 12, glow = o.glow ?? C.violet;
+    box(g, w, h, d, o.x, 0, o.z, o.color ?? 0x5a606c);
+    const geo = new THREE.CylinderGeometry(w / 2, w / 2, d, 36, 1, false, -Math.PI / 2, Math.PI);
+    geo.scale(1, 1, 0.36);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x474e5a, roughness: 0.65, metalness: 0.25, transparent: true, side: THREE.DoubleSide });
+    const roof = new THREE.Mesh(geo, mat); roof.rotation.x = -Math.PI / 2; roof.position.set(o.x, h, o.z); roof.castShadow = true; g.add(roof);
+    xrayMats.push({ mat, base: { color: mat.color.clone(), opacity: 1, e: mat.emissive.clone() } });
+    const sw = w * 0.78, sh = h * 0.74, cols = [glow, C.cyan, C.amber, 0x3DD68C, glow, 0x6E7BFF];
+    box(g, sw + 0.5, sh + 0.5, 0.3, o.x, h * 0.12, o.z + d / 2 + 0.1, 0x11151b, { noEdge: true, noXray: true });
+    for (let i = 0; i < 6; i++) {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(sw / 3 - 0.25, sh / 2 - 0.25), new THREE.MeshBasicMaterial({ color: cols[i], transparent: true, opacity: i % 2 ? 0.42 : 0.62 }));
+      p.position.set(o.x - sw / 3 + (i % 3) * sw / 3, h * 0.12 + 0.25 + sh * (i < 3 ? 0.75 : 0.25), o.z + d / 2 + 0.28); g.add(p);
+    }
+    for (let i = 0; i < 2; i++) {
+      const lx = o.x + (i ? 1 : -1) * (w / 2 + 1.4);
+      cyl(g, 0.12, h * 0.9, lx, 0, o.z + d / 2 + 1.5, 0x8a929e, { seg: 8 });
+      box(g, 1.3, 0.9, 0.5, lx, h * 0.9, o.z + d / 2 + 1.5, 0xFFF1C4, { noEdge: true, e: 0xFFE6A8, ei: 0.9 });
+    }
+  },
+  // 手机屏矩阵：一排立着的手机，画面自己往上滑（社媒账号、KOC、直播间）
+  phones(g, o) {
+    const n = o.n ?? 6, gap = o.gap ?? 3.2, h = o.h ?? 5, w = o.w ?? 2.3, cols = o.colors ?? [C.violet, C.cyan, 0xFF6B8A, C.amber, 0x3DD68C, 0x6E7BFF];
+    for (let i = 0; i < n; i++) {
+      const x = o.x + i * gap, z = o.z + (i % 2 ? (o.stagger ?? 1.6) : 0);
+      box(g, w, h, 0.4, x, 0.3, z, 0x15191f, { noEdge: false });
+      box(g, w + 0.6, 0.3, 1.6, x, 0, z, 0x3B424D, { noEdge: true });
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.3, h - 0.5), new THREE.MeshBasicMaterial({ color: cols[i % cols.length], transparent: true, opacity: 0.5 }));
+      scr.position.set(x, 0.3 + h / 2, z + 0.22); g.add(scr);
+      for (let k = 0; k < 2; k++) {
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.7, 0.34), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }));
+        bar.position.set(x, 1, z + 0.24); bar.userData.feed = { y0: 0.9, span: h - 1.3, off: i * 0.37 + k * 0.5 }; g.add(bar);
+      }
+    }
+  },
   // 平台/广场底座
   pad(g, o) { box(g, o.w ?? 10, 0.4, o.d ?? 10, o.x, 0, o.z, o.color ?? 0x2c3139, { noEdge: true }); },
 };
@@ -833,7 +869,7 @@ function loop() {
   core.rotation.y += dt * 0.6 * sp; core.rotation.x += dt * 0.25 * sp;
   rings.forEach((r, i) => r.rotation.z += dt * (0.3 + i * 0.2) * (i % 2 ? -1 : 1) * sp);
   agents.forEach((a, i) => { a.rotation.y += dt * 1.4 * sp; a.position.y = 6.4 + Math.sin(t * 2 + i) * 0.3 * sp; });
-  scene.traverse(o => { if (o.userData.fan) o.rotation.y += dt * 6 * sp; else if (o.userData.rotor) o.rotation.z -= dt * 1.4 * sp; });
+  scene.traverse(o => { if (o.userData.fan) o.rotation.y += dt * 6 * sp; else if (o.userData.rotor) o.rotation.z -= dt * 1.4 * sp; else if (o.userData.feed) { const f = o.userData.feed; f.off += dt * 0.22 * sp; o.position.y = f.y0 + (f.off % 1) * f.span; } });
   cars.forEach(c => {
     c.t = (c.t + dt * c.sp * c.dir * sp + 1) % 1;
     const [x1, z1, x2, z2] = c.L, ang = Math.atan2(z2 - z1, x2 - x1);
