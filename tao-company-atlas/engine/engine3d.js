@@ -290,6 +290,60 @@ const KIT = {
       rotor.userData.rotor = true; g.add(rotor);
     }
   },
+  // 商场：大体量裙楼 + 玻璃中庭 + 发光招牌带（购物中心、家居卖场）
+  mall(g, o) {
+    const w = o.w ?? 24, h = o.h ?? 8, d = o.d ?? 13, col = o.color ?? 0xE4572E;
+    box(g, w, h, d, o.x, 0, o.z, o.body ?? 0x6c6f76); roofKit(g, w, d, o.x, h, o.z);
+    windows(g, w, d, o.x, o.z, o.floors ?? 3, 0, h * 0.8 / (o.floors ?? 3), o.win ?? 0xFFE0A8, 0.8);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(w * 0.96, h * 0.13, 0.2), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55 }));
+    band.position.set(o.x, h * 0.9, o.z + d / 2 + 0.12); g.add(band);
+    const a = box(g, w * 0.2, h * 1.18, 2.2, o.x, 0, o.z + d / 2 + 0.7, 0x4f7f98, { r: 0.15, m: 0.6 }); a.material.opacity = 0.75;
+    const sky = new THREE.Mesh(new THREE.CylinderGeometry(d * 0.17, d * 0.17, w * 0.62, 20, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x9BE7FF, emissive: 0x2f6f88, emissiveIntensity: 0.6, transparent: true, opacity: 0.6 }));
+    sky.rotation.z = Math.PI / 2; sky.position.set(o.x, h, o.z); g.add(sky);
+  },
+  // 别墅/低层住宅一排：坡屋顶
+  villa(g, o) {
+    const n = o.n ?? 3, w = o.w ?? 4.6, d = o.d ?? 4.6, h = o.h ?? 3;
+    for (let i = 0; i < n; i++) {
+      const x = o.x + i * (o.gap ?? w + 2), z = o.z + (i % 2 ? (o.stagger ?? 0) : 0);
+      box(g, w, h, d, x, 0, z, o.color ?? 0x8b7f6e); windows(g, w, d, x, z, 1, 0, h, 0xFFD58A, 0.9);
+      const sh = new THREE.Shape(); sh.moveTo(-w / 2 - 0.35, 0); sh.lineTo(w / 2 + 0.35, 0); sh.lineTo(0, w * 0.42); sh.lineTo(-w / 2 - 0.35, 0);
+      const mat = new THREE.MeshStandardMaterial({ color: o.roof ?? 0x8a4b36, roughness: 0.8, transparent: true });
+      const r = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: d + 0.6, bevelEnabled: false }), mat);
+      r.position.set(x, h, z - d / 2 - 0.3); r.castShadow = true; g.add(r);
+      xrayMats.push({ mat, base: { color: mat.color.clone(), opacity: 1, e: mat.emissive.clone() } });
+    }
+  },
+  // 塔吊（在建工地）
+  crane(g, o) {
+    const h = o.h ?? 20, L = o.arm ?? 13, c = o.color ?? 0xE8B23A;
+    box(g, 2, 0.6, 2, o.x, 0, o.z, 0x3b424d, { noEdge: true }); box(g, 0.7, h, 0.7, o.x, 0, o.z, c);
+    box(g, L, 0.5, 0.5, o.x + L / 2 - 2.5, h, o.z, c); box(g, 1.6, 1.3, 1.1, o.x - 2.4, h - 1.2, o.z, 0x5a5f68, { noEdge: true });
+    box(g, 0.1, h * 0.4, 0.1, o.x + L - 4.5, h * 0.6, o.z, 0xcfd4da, { noEdge: true }); box(g, 1.3, 0.7, 1.3, o.x + L - 4.5, h * 0.6 - 0.7, o.z, 0x9aa3ad, { noEdge: true });
+  },
+  // 停车场：地坪 + 车位线 + 停着的车 + 道闸
+  parking(g, o) {
+    const n = o.n ?? 7, rows = o.rows ?? 2, pw = 2.4, w = n * pw + 1.5, d = rows * 4.6 + 1;
+    box(g, w, 0.15, d, o.x, 0, o.z, 0x30353d);
+    for (let r = 0; r < rows; r++) for (let i = 0; i <= n; i++) {
+      const x = o.x - n * pw / 2 + i * pw, z = o.z - d / 2 + 2.8 + r * 4.6;
+      const ln = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 3.4), new THREE.MeshBasicMaterial({ color: 0xcfd4da })); ln.position.set(x, 0.18, z); g.add(ln);
+      if (i < n && (i * 5 + r * 3) % 7 < 5) { const cc = [0xd9dde3, 0x3a4552, 0x9c3b32, 0x7d8a99][(i + r) % 4]; box(g, 1.4, 0.65, 2.8, x + pw / 2, 0.25, z, cc, { noEdge: true }); box(g, 1.2, 0.5, 1.4, x + pw / 2, 0.9, z, 0x1a2230, { noEdge: true }); }
+    }
+    box(g, 0.5, 1.3, 0.5, o.x + w / 2 + 0.6, 0, o.z + d / 2, 0xE4572E, { noEdge: true }); box(g, 0.16, 0.16, 3.4, o.x + w / 2 + 0.6, 1.1, o.z + d / 2 - 1.9, 0xFFE6A8, { noEdge: true });
+  },
+  // 音乐厅/剧场/展馆：圆形基座 + 层叠弧形壳
+  hallarc(g, o) {
+    const r = o.r ?? 6.5;
+    cyl(g, r * 1.12, 0.8, o.x, 0, o.z, 0x3b424d, { seg: 48 }); cyl(g, r * 0.9, 3, o.x, 0.8, o.z, 0x7a6a58, { seg: 48 });
+    for (let i = 0; i < 3; i++) {
+      const mat = new THREE.MeshStandardMaterial({ color: o.color ?? 0xd8c7a6, roughness: 0.45, metalness: 0.25, side: THREE.DoubleSide, transparent: true });
+      const m = new THREE.Mesh(new THREE.SphereGeometry(r * (1 - i * 0.2), 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.42), mat);
+      m.scale.y = 0.72; m.position.set(o.x, 3.1 + i * 1.5 - r * 0.18, o.z - i * 0.6); m.castShadow = true; g.add(m);
+      xrayMats.push({ mat, base: { color: mat.color.clone(), opacity: 1, e: mat.emissive.clone() } });
+    }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.94, 0.1, 8, 64), new THREE.MeshBasicMaterial({ color: 0xFFD58A })); ring.rotation.x = Math.PI / 2; ring.position.set(o.x, 3.9, o.z); g.add(ring);
+  },
   // 摄影棚/片场：弧顶大棚 + 正面大屏（画面分格）+ 灯架（影视、短视频、直播行业）
   studio(g, o) {
     const w = o.w ?? 18, h = o.h ?? 6, d = o.d ?? 12, glow = o.glow ?? C.violet;
