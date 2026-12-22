@@ -326,6 +326,74 @@ const KIT = {
       }
     }
   },
+  // 焦炉：一长排炭化室炉门（炉口发光）+ 煤塔 + 烟囱 + 熄焦塔。n 炉门数，stacks 烟囱数
+  cokeoven(g, o) {
+    const w = o.w ?? 34, h = o.h ?? 5, d = o.d ?? 6, n = o.n ?? Math.floor(w / 1.7), hot = o.glow ?? 0xFF7A1A;
+    box(g, w, h, d, o.x, 0, o.z, o.color ?? 0x5a4a42);
+    box(g, w + 1.2, 0.5, d + 1.6, o.x, h, o.z, 0x3B424D, { noEdge: true });
+    for (let i = 0; i < n; i++) {
+      const x = o.x - w / 2 + (i + 0.5) * w / n;
+      const door = new THREE.Mesh(new THREE.BoxGeometry(w / n * 0.42, h * 0.72, 0.12), new THREE.MeshBasicMaterial({ color: i % 5 === 2 ? 0xFFC36B : hot, transparent: true, opacity: i % 3 ? 0.55 : 0.95 }));
+      door.position.set(x, h * 0.45, o.z + d / 2 + 0.08); g.add(door);
+      cyl(g, 0.22, 1.1, x, h + 0.5, o.z - d / 2 + 0.6, 0x7c858f, { seg: 8 });
+    }
+    box(g, 4.4, h + 7, d + 1, o.x, 0, o.z, 0x6b6f78);
+    box(g, 2.6, 3.4, 2.2, o.x - w / 2 + 5, 0, o.z + d / 2 + 2.6, 0xC79A2B);
+    for (let i = 0; i < (o.stacks ?? 1); i++) cyl(g, 1.0, h + 15, o.x + w / 2 - 3 - i * (w - 6), 0, o.z - d / 2 - 3.4, 0x9aa3ad, { rt: 0.65 });
+    if (o.quench !== false) box(g, 4, h + 5, 4, o.x + w / 2 + 4, 0, o.z + 1, 0x565c66);
+  },
+  // 矿井井架：四腿井架 + 天轮（会转）+ 井口房
+  headframe(g, o) {
+    const h = o.h ?? 16, s = o.s ?? 3.4, m = o.color ?? 0xB7A27A;
+    const leg = (x1, z1, x2, z2) => {
+      const a = new THREE.Vector3(x1, 0, z1), b = new THREE.Vector3(x2, h, z2), len = a.distanceTo(b);
+      const mat = new THREE.MeshStandardMaterial({ color: m, roughness: 0.5, metalness: 0.4, transparent: true });
+      const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, len, 0.5), mat); c.position.copy(a).add(b).multiplyScalar(0.5);
+      c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); c.castShadow = true; g.add(c);
+      xrayMats.push({ mat, base: { color: mat.color.clone(), opacity: 1, e: mat.emissive.clone() } });
+    };
+    [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => leg(o.x + a * s, o.z + b * s, o.x + a * 1.1, o.z + b * 1.1));
+    leg(o.x + s * 2.8, o.z - 1.2, o.x + 1.1, o.z - 1.1); leg(o.x + s * 2.8, o.z + 1.2, o.x + 1.1, o.z + 1.1);
+    [0.35, 0.65].forEach(k => box(g, s * 2 * (1 - k) + 2.2 * k, 0.3, s * 2 * (1 - k) + 2.2 * k, o.x, h * k, o.z, 0x3B424D, { noEdge: true }));
+    box(g, 3.4, 0.5, 3.4, o.x, h, o.z, 0x3B424D, { noEdge: true });
+    [-0.8, 0.8].forEach(dz => {
+      const wheel = new THREE.Group(); wheel.position.set(o.x, h + 2, o.z + dz);
+      const wm = new THREE.MeshStandardMaterial({ color: 0xE6B23A, roughness: 0.4, metalness: 0.4, transparent: true });
+      xrayMats.push({ mat: wm, base: { color: wm.color.clone(), opacity: 1, e: wm.emissive.clone() } });
+      wheel.add(new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.14, 8, 32), wm));
+      for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(3, 0.12, 0.12), wm); sp.rotation.z = i * Math.PI / 3; wheel.add(sp); }
+      wheel.userData.rotor = true; g.add(wheel);
+    });
+    box(g, s * 3, 3.6, s * 2.2, o.x + s * 4.2, 0, o.z, 0x666d77); windows(g, s * 3, s * 2.2, o.x + s * 4.2, o.z, 1, 0, 3.6, 0xFFD58A, 0.6);
+  },
+  // 双曲线凉水塔（电厂、化工）
+  cooltower(g, o) {
+    const h = o.h ?? 12, r = o.r ?? 4.2;
+    for (let i = 0; i < (o.n ?? 1); i++) {
+      const pts = []; for (let k = 0; k <= 16; k++) { const t = k / 16; pts.push(new THREE.Vector2(r * (0.62 + 0.75 * Math.pow(t - 0.7, 2) * 1.05), t * h)); }
+      const mat = new THREE.MeshStandardMaterial({ color: o.color ?? 0x8b939c, roughness: 0.8, side: THREE.DoubleSide, transparent: true });
+      const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 40), mat); m.position.set(o.x + i * (r * 2 + 1.5), 0, o.z); m.castShadow = true; g.add(m);
+      xrayMats.push({ mat, base: { color: mat.color.clone(), opacity: 1, e: mat.emissive.clone() } });
+    }
+  },
+  // 皮带廊：从 (x,h1,z) 到 (x2,h2,z2) 的斜廊，带支架
+  conveyor(g, o) {
+    const a = new THREE.Vector3(o.x, o.h1 ?? 2, o.z), b = new THREE.Vector3(o.x2 ?? o.x + 12, o.h2 ?? 8, o.z2 ?? o.z), len = a.distanceTo(b);
+    const mat = new THREE.MeshStandardMaterial({ color: o.color ?? 0x55606e, roughness: 0.6, transparent: true });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, len), mat); m.position.copy(a).add(b).multiplyScalar(0.5); m.lookAt(b); m.castShadow = true; g.add(m);
+    xrayMats.push({ mat, base: { color: mat.color.clone(), opacity: 1, e: mat.emissive.clone() } });
+    const n = Math.max(1, Math.floor(len / 6));
+    for (let i = 1; i <= n; i++) { const p = a.clone().lerp(b, i / (n + 1)); if (p.y > 1.4) box(g, 0.35, p.y - 0.6, 0.35, p.x, 0, p.z, 0x3B424D, { noEdge: true }); }
+  },
+  // 散料堆（煤、矿石、砂石）
+  pile(g, o) {
+    for (let i = 0; i < (o.n ?? 3); i++) {
+      const r = (o.r ?? 3.4) * (1 - 0.12 * (i % 3)), h = r * 0.62;
+      const mat = new THREE.MeshStandardMaterial({ color: o.color ?? 0x262a31, roughness: 1, flatShading: true, transparent: true });
+      const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 14), mat); m.position.set(o.x + i * (o.gap ?? 5), h / 2, o.z + (i % 2) * 1.6); m.castShadow = true; g.add(m);
+      xrayMats.push({ mat, base: { color: mat.color.clone(), opacity: 1, e: mat.emissive.clone() } });
+    }
+  },
   // 平台/广场底座
   pad(g, o) { box(g, o.w ?? 10, 0.4, o.d ?? 10, o.x, 0, o.z, o.color ?? 0x2c3139, { noEdge: true }); },
 };

@@ -1,4 +1,4 @@
-# tao-company-atlas 工具包 v1.0.5
+# tao-company-atlas 工具包 v1.0.6
 
 给一家公司生成两张可离线打开的网页：
 
@@ -47,7 +47,7 @@ NARRATION.md                两份讲解稿的写法和骨架
 
 ## 积木库（campus.items 的 type）
 
-`turbine` 风机（风轮会转，n/gap/h/blade/stagger）· `hall` 机房/厂房（屋顶风机）· `office` 楼宇 · `chillers` 冷机 · `substation` 变配电 · `solar` 光伏 · `mast` 通信塔 · `pods` 算力舱/集装箱 · `warehouse` 仓库/物流中心 · `silo` 筒仓/储罐 · `store` 门店一排 · `factory` 工厂（锯齿顶+烟囱）· `pad` 广场底座 · `studio` 摄影棚/影视片场（弧顶 + 正面分格大屏 + 灯架，w/h/d/glow） · `phones` 手机屏矩阵（社媒账号、KOC、直播间，画面会滑动，n/gap/h/stagger）。
+`turbine` 风机（风轮会转，n/gap/h/blade/stagger）· `hall` 机房/厂房（屋顶风机）· `office` 楼宇 · `chillers` 冷机 · `substation` 变配电 · `solar` 光伏 · `mast` 通信塔 · `pods` 算力舱/集装箱 · `warehouse` 仓库/物流中心 · `silo` 筒仓/储罐 · `store` 门店一排 · `factory` 工厂（锯齿顶+烟囱）· `cokeoven` 焦炉（炉门发光，n/w/stacks/quench）· `headframe` 矿井井架（天轮会转，h/s）· `cooltower` 双曲线凉水塔（n/r/h）· `conveyor` 皮带廊（x/z/h1 → x2/z2/h2）· `pile` 散料堆（n/r/gap）· `pad` 广场底座 · `studio` 摄影棚/影视片场（弧顶 + 正面分格大屏 + 灯架，w/h/d/glow） · `phones` 手机屏矩阵（社媒账号、KOC、直播间，画面会滑动，n/gap/h/stagger）。
 
 行业需要新造型（医院、港口吊机、风机、高炉…）就在 `engine3d.js` 的 `KIT` 里加一个函数，只用 `box/cyl/windows/roofKit` 这些现成工具，新增参数都要有默认值，旧配置不受影响。加完跑示例和至少一份旧配置的 QA，确认没退化。
 
